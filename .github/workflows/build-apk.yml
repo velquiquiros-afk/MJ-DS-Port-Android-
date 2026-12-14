@@ -24,22 +24,12 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" "cmake;3.22.1"
 
-      - name: Compilar APK Debug
+      - name: Compilar APK Debug con Gradle del sistema
         run: |
-          echo "Archivos en el repositorio:"
-          ls -la
-          if [ -f "app-mj/gradlew" ]; then
-            cd app-mj && chmod +x gradlew && ./gradlew assembleDebug
-          elif [ -f "gradlew" ]; then
-            chmod +x gradlew && ./gradlew assembleDebug
-          elif [ -f "app-mj/build.gradle" ] || [ -f "app-mj/build.gradle.kts" ]; then
-            cd app-mj && gradle assembleDebug
-          elif [ -f "build.gradle" ] || [ -f "build.gradle.kts" ]; then
-            gradle assembleDebug
-          else
-            echo "ERROR: No se encontró build.gradle ni gradlew en el repositorio."
-            exit 1
+          if [ -f "app-mj/build.gradle" ]; then
+            cd app-mj
           fi
+          gradle assembleDebug
 
       - name: Subir APK compilado
         uses: actions/upload-artifact@v4
