@@ -24,15 +24,49 @@ jobs:
           yes | $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager --licenses || true
           $ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager "ndk;26.1.10909125" "cmake;3.22.1"
 
-      - name: Compilar APK Debug con Gradle del sistema
+      - name: Organizar estructura Android y compilar APK
         run: |
-          if [ -f "app-mj/build.gradle" ]; then
-            cd app-mj
-          fi
+          mkdir -p app/src/main/res/values app/src/main/res/mipmap-hdpi app/src/main/cpp app/src/main/java
+          
+          # Mover archivos de configuración a app/
+          mv build.gradle proguard-rules.pro app/ 2>/dev/null || true
+          mv AndroidManifest.xml CMakeLists.txt Android.mk Application.mk app/src/main/ 2>/dev/null || true
+          
+          # Mover recursos XML e ícono
+          mv colors.xml strings.xml styles.xml app/src/main/res/values/ 2>/dev/null || true
+          mv ic_launcher.png app/src/main/res/mipmap-hdpi/ 2>/dev/null || true
+          if [ -f "res.zip" ]; then unzip -o res.zip -d app/src/main/res/; fi
+          
+          # Mover código fuente si quedó en la raíz
+          mv *.c *.cpp *.h app/src/main/cpp/ 2>/dev/null || true
+          mv *.java app/src/main/java/ 2>/dev/null || true
+          
+          # Crear build.gradle raíz limpio
+          cat << 'EOF' > build.gradle
+          buildscript {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+              dependencies {
+                  classpath 'com.android.tools.build:gradle:8.2.2'
+              }
+          }
+          allprojects {
+              repositories {
+                  google()
+                  mavenCentral()
+              }
+          }
+          EOF
+          
+          echo "include ':app'" > settings.gradle
+          
+          # Compilar APK
           gradle assembleDebug
 
       - name: Subir APK compilado
         uses: actions/upload-artifact@v4
         with:
           name: mj-port-android-apk
-          path: "**/build/outputs/apk/debug/*.apk"
+          path: app/build/outputs/apk/debug/*.apk
